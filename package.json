@@ -16,7 +16,12 @@
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
-    "setup": "prisma generate && prisma db push && tsx prisma/seed.ts"
+    "setup": "prisma generate && prisma db push && tsx prisma/seed.ts",
+    "sindica:plan": "sindica plan livraria-67.sindica.ts --provider mock --fixture sindica/issues.fixture.json",
+    "sindica:run:mock": "sindica run livraria-67.sindica.ts --provider mock --fixture sindica/issues.fixture.json",
+    "sindica:doctor": "docker/multica-runtime/sindica.sh doctor livraria-67.sindica.ts --provider multica",
+    "sindica:deploy": "docker/multica-runtime/sindica.sh deploy livraria-67.sindica.ts --provider multica",
+    "sindica:reauth:codex": "docker/multica-runtime/sindica.sh reauth codex"
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",
@@ -39,6 +44,7 @@
     "eslint": "^9.27.0",
     "eslint-config-next": "^15.3.3",
     "prisma": "^6.8.2",
+    "sindica": "^0.1.2",
     "tsx": "^4.19.4",
     "typescript": "^5.8.3",
     "vitest": "^4.1.8"

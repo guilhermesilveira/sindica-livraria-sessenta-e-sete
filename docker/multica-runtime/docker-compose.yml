@@ -1,0 +1,38 @@
+name: livraria-67-multica-runtime
+
+services:
+  runtime:
+    build:
+      context: ../..
+      dockerfile: docker/multica-runtime/Dockerfile
+    environment:
+      CODEX_HOME: /home/node/.codex
+      MULTICA_WORKSPACES_ROOT: /workspaces
+      MULTICA_WORKSPACE_ID: ${MULTICA_WORKSPACE_ID:-}
+      SINDICA_REPO_URL: https://github.com/guilhermesilveira/sindica-livraria-sessenta-e-sete.git
+      SINDICA_REF: main
+      SINDICA_CONFIG_PATH: livraria-67.sindica.ts
+      SINDICA_CACHE_DIR: /workspaces/.sindica/repos/livraria-67
+      SINDICA_LOCAL_WORKTREE: /repo
+      SINDICA_PROVIDER: multica
+    command:
+      - multica
+      - daemon
+      - start
+      - --foreground
+      - --device-name
+      - livraria-67-runtime-1
+    restart: unless-stopped
+    volumes:
+      - ../..:/repo:ro
+      - ./.data/workspaces:/workspaces
+      - livraria-67-multica-home:/home/node
+      - livraria-67-multica-state:/home/node/.multica
+      - livraria-67-codex-state:/home/node/.codex
+    stdin_open: true
+    tty: true
+
+volumes:
+  livraria-67-multica-home:
+  livraria-67-multica-state:
+  livraria-67-codex-state:

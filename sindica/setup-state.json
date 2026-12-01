@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "projectName": "livraria-67",
+  "configPath": "livraria-67.sindica.ts",
+  "baseBranch": "main",
+  "status": "operational",
+  "complete": true,
+  "nextRequiredStep": null,
+  "steps": [
+    {
+      "id": "local-files-generated",
+      "complete": true,
+      "command": "npx sindica config",
+      "description": "Sindica workflow, skills, fixture, package scripts, Docker runtime, README, and setup-state files were generated."
+    },
+    {
+      "id": "mock-plan",
+      "complete": true,
+      "command": "npm run sindica:plan",
+      "description": "Validate that the generated workflow can load and route fixture issues."
+    },
+    {
+      "id": "mock-run",
+      "complete": true,
+      "command": "npm run sindica:run:mock",
+      "description": "Validate that generated workflow actions can be applied by the mock provider."
+    },
+    {
+      "id": "runtime-started",
+      "complete": true,
+      "command": "MULTICA_TOKEN=mul_... docker/multica-runtime/start.sh --workspace-id 2923ff1c-e78e-4889-acb1-84d66d334fb1 --device-name livraria-67-runtime-1 --cli-codex",
+      "description": "Start the Docker Multica runtime with a real token."
+    },
+    {
+      "id": "codex-authenticated",
+      "complete": true,
+      "command": "codex login --device-auth",
+      "description": "Complete the Codex device login printed by the Docker runtime."
+    },
+    {
+      "id": "workspace-selected",
+      "complete": true,
+      "command": "docker compose -f docker/multica-runtime/docker-compose.yml run --rm runtime sh -lc 'multica workspace list --output json'",
+      "description": "Use the livraria workspace (2923ff1c-e78e-4889-acb1-84d66d334fb1) for this project."
+    },
+    {
+      "id": "doctor-passed",
+      "complete": true,
+      "command": "MULTICA_WORKSPACE_ID=... npm run sindica:doctor",
+      "description": "Check real-provider connectivity through the Docker runtime."
+    },
+    {
+      "id": "deploy-passed",
+      "complete": true,
+      "command": "MULTICA_WORKSPACE_ID=... npm run sindica:deploy",
+      "description": "Create or update labels, skills, agents, router agent, autopilot, and schedule trigger in Multica."
+    },
+    {
+      "id": "repository-registered",
+      "complete": true,
+      "command": "multica repo list --workspace-id 2923ff1c-e78e-4889-acb1-84d66d334fb1 --output json",
+      "description": "Register the Livraria 67 GitHub repository in the Multica workspace and attach it to the Livraria 67 project."
+    },
+    {
+      "id": "autopilot-smoke-test",
+      "complete": true,
+      "command": "multica autopilot trigger fd77712b-e9fd-4f26-81b9-43c39763a08f --output json",
+      "description": "Run the deployed router autopilot end to end through Codex and the local read-only Sindica worktree."
+    }
+  ]
+}

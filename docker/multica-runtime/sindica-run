@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+COMMAND="${1:-run}"
+if [[ $# -gt 0 ]]; then shift; fi
+
+case "$COMMAND" in
+  plan | run | deploy | doctor | reauth) ;;
+  -h | --help | help)
+    echo "Usage: sindica-run <plan|run|deploy|doctor> [sindica args...]"
+    echo "       sindica-run reauth codex"
+    exit 0
+    ;;
+  *) echo "Unknown sindica-run command: $COMMAND" >&2; exit 2 ;;
+esac
+
+if [[ "$COMMAND" == "reauth" ]]; then
+  target="${1:-}"
+  if [[ "$target" != "codex" ]]; then
+    echo "Usage: sindica-run reauth codex" >&2
+    exit 2
+  fi
+
+  echo "Removing stored Codex credentials from ${CODEX_HOME:-$HOME/.codex}."
+  codex logout || true
+  echo "Starting Codex device login. Open the printed URL in your browser and enter the displayed code."
+  exec codex login --device-auth
+fi
+
+REPO_URL="${SINDICA_REPO_URL:-}"
+REF="${SINDICA_REF:-main}"
+CACHE_DIR="${SINDICA_CACHE_DIR:-/workspaces/.sindica/repos/livraria-67}"
+LOCAL_WORKTREE="${SINDICA_LOCAL_WORKTREE:-}"
+CONFIG_PATH="${SINDICA_CONFIG_PATH:-livraria-67.sindica.ts}"
+PROVIDER="${SINDICA_PROVIDER:-multica}"
+LOCK_DIR="${SINDICA_LOCK_DIR:-/workspaces/.sindica/locks}"
+LOCK_PATH="$LOCK_DIR/livraria-67-router.lock"
+
+if [[ -z "$LOCAL_WORKTREE" && -z "$REPO_URL" ]]; then
+  echo "SINDICA_REPO_URL is required for runtime router execution." >&2
+  exit 1
+fi
+
+if [[ -n "$LOCAL_WORKTREE" ]]; then
+  CACHE_DIR="$LOCAL_WORKTREE"
+  if [[ ! -d "$CACHE_DIR/.git" ]]; then
+    echo "SINDICA_LOCAL_WORKTREE is not a Git worktree: $CACHE_DIR" >&2
+    exit 1
+  fi
+else
+  mkdir -p "$(dirname "$CACHE_DIR")"
+fi
+mkdir -p "$LOCK_DIR"
+
+if [[ "$COMMAND" == "run" ]]; then
+  # Older generated versions used a directory lock that could survive a
+  # container restart. Migrate it once, then rely on a kernel-backed lock.
+  if [[ -d "$LOCK_PATH" ]]; then
+    rm -rf "$LOCK_PATH"
+  fi
+  exec 9>"$LOCK_PATH"
+  if ! flock -n 9; then
+    echo "Sindica router already running; skipping this tick."
+    exit 0
+  fi
+fi
+
+git_auth_args=()
+if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+  git_auth_args=(-c "http.https://github.com/.extraheader=AUTHORIZATION: bearer ${GITHUB_TOKEN}")
+fi
+
+if [[ -z "$LOCAL_WORKTREE" ]]; then
+  if [[ ! -d "$CACHE_DIR/.git" ]]; then
+    git "${git_auth_args[@]}" clone "$REPO_URL" "$CACHE_DIR"
+  fi
+
+  cd "$CACHE_DIR"
+  git "${git_auth_args[@]}" fetch origin "$REF"
+  git reset --hard "origin/$REF"
+  git clean -fdx
+else
+  cd "$CACHE_DIR"
+fi
+
+CONFIG_ABSOLUTE="$CACHE_DIR/$CONFIG_PATH"
+if [[ ! -f "$CONFIG_ABSOLUTE" ]]; then
+  echo "Sindica config not found: $CONFIG_ABSOLUTE" >&2
+  exit 1
+fi
+
+commit="$(git rev-parse --short HEAD)"
+if [[ -n "$LOCAL_WORKTREE" ]]; then
+  echo "Sindica using local read-only worktree $LOCAL_WORKTREE#$commit"
+else
+  echo "Sindica using $REPO_URL#$commit ($REF)"
+fi
+exec sindica "$COMMAND" "$CONFIG_ABSOLUTE" --provider "$PROVIDER" "$@"

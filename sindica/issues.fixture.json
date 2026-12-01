@@ -1,0 +1,29 @@
+{
+  "issues": [
+    {
+      "id": "DEMO-1",
+      "title": "Fresh livraria-67 issue ready for Ralph",
+      "open": true,
+      "status": "TODO",
+      "labels": []
+    },
+    {
+      "id": "DEMO-2",
+      "title": "Small livraria-67 issue ready for Alexo",
+      "open": true,
+      "status": "TODO",
+      "labels": [
+        "alexo"
+      ]
+    },
+    {
+      "id": "DEMO-3",
+      "title": "Paused livraria-67 issue",
+      "open": true,
+      "status": "TODO",
+      "labels": [
+        "autopilot:pause"
+      ]
+    }
+  ]
+}
