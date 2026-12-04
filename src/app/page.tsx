@@ -14,12 +14,22 @@ import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { ProductCard } from "@/components/ProductCard";
 import { getCartDetails } from "@/lib/cart";
+import {
+  filterProductsBySearch,
+  normalizeSearchQuery
+} from "@/lib/product-search";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
-  const [products, cart] = await Promise.all([
+type HomePageProps = {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function HomePage({ searchParams }: HomePageProps) {
+  const params = await searchParams;
+  const searchQuery = normalizeSearchQuery(params?.q);
+  const [allProducts, cart] = await Promise.all([
     prisma.product.findMany({
       where: { active: true },
       orderBy: [{ category: "asc" }, { title: "asc" }]
@@ -27,8 +37,12 @@ export default async function HomePage() {
     getCartDetails()
   ]);
 
-  const categories = Array.from(new Set(products.map((product) => product.category)));
-  const heroBooks = products.slice(0, 3);
+  const products = filterProductsBySearch(allProducts, searchQuery);
+  const categories = Array.from(
+    new Set(allProducts.map((product) => product.category))
+  );
+  const heroBooks = allProducts.slice(0, 3);
+  const hasSearch = searchQuery.length > 0;
 
   return (
     <Box minHeight="100vh" sx={{ bgcolor: "#f6f1e8" }}>
@@ -62,22 +76,43 @@ export default async function HomePage() {
               </Box>
             </Stack>
 
-            <TextField
-              placeholder="Busque por tema, autor ou tecnologia"
-              size="small"
+            <Box
+              action="/"
+              component="form"
+              method="get"
               sx={{
+                display: "flex",
+                gap: 1,
                 maxWidth: 520,
-                width: { xs: "100%", md: "42%" },
-                "& .MuiOutlinedInput-root": { bgcolor: "white" }
+                width: { xs: "100%", md: "42%" }
               }}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon />
-                  </InputAdornment>
-                )
-              }}
-            />
+            >
+              <TextField
+                defaultValue={searchQuery}
+                name="q"
+                placeholder="Busque por tema, autor ou tecnologia"
+                size="small"
+                sx={{
+                  flex: 1,
+                  "& .MuiOutlinedInput-root": { bgcolor: "white" }
+                }}
+                type="search"
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon />
+                    </InputAdornment>
+                  )
+                }}
+              />
+              <Button
+                aria-label="Buscar livros"
+                type="submit"
+                variant="contained"
+              >
+                <SearchIcon />
+              </Button>
+            </Box>
 
             <Stack direction="row" spacing={1}>
               <Button component={Link} href="/login" variant="outlined">
@@ -201,23 +236,42 @@ export default async function HomePage() {
                   Catálogo
                 </Typography>
                 <Typography color="text.secondary">
-                  {products.length} livros selecionados para montar uma prateleira
-                  técnica completa.
+                  {hasSearch
+                    ? `${products.length} livros encontrados para "${searchQuery}".`
+                    : `${products.length} livros selecionados para montar uma prateleira técnica completa.`}
                 </Typography>
               </Box>
-              <Typography color="text.secondary" variant="body2">
-                Compra demo: os itens entram no carrinho, mas o checkout ainda
-                não altera estoque.
-              </Typography>
+              <Stack alignItems={{ xs: "flex-start", md: "flex-end" }} spacing={1}>
+                {hasSearch ? (
+                  <Button component={Link} href="/#catalogo" size="small">
+                    Limpar busca
+                  </Button>
+                ) : null}
+                <Typography color="text.secondary" variant="body2">
+                  Compra demo: os itens entram no carrinho, mas o checkout ainda
+                  não altera estoque.
+                </Typography>
+              </Stack>
             </Stack>
 
-            <Grid container spacing={3}>
-              {products.map((product) => (
-                <Grid key={product.id} size={{ xs: 12, sm: 6, lg: 4, xl: 3 }}>
-                  <ProductCard product={product} />
-                </Grid>
-              ))}
-            </Grid>
+            {products.length > 0 ? (
+              <Grid container spacing={3}>
+                {products.map((product) => (
+                  <Grid key={product.id} size={{ xs: 12, sm: 6, lg: 4, xl: 3 }}>
+                    <ProductCard product={product} />
+                  </Grid>
+                ))}
+              </Grid>
+            ) : (
+              <Paper sx={{ p: 4, textAlign: "center" }} variant="outlined">
+                <Typography fontWeight={900} variant="h6">
+                  Nenhum livro encontrado
+                </Typography>
+                <Typography color="text.secondary" sx={{ mt: 1 }}>
+                  Tente buscar por outro tema, autor ou tecnologia.
+                </Typography>
+              </Paper>
+            )}
           </Stack>
         </Stack>
       </Container>
